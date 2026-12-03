@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>صورة + صوت = فيديو</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="صانع الفيديو">
+<meta name="theme-color" content="#1b1d3a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, practical, one clear job
+   IDEA: a small editing desk: a picture frame on the left, a sound strip, one big "make" button
+   PICTURE: the live preview canvas of the final video frame
+   COLOUR and TYPE: ink navy ground, white panels, coral action; IBM Plex Sans Arabic
+   LAYOUT: one calm column: image, audio, shape, preview, make, result */
+:root{color-scheme:light;--bg:#f3f4f8;--ink:#1b1d3a;--muted:#5d6180;--line:#dfe1ea;--acc:#ff5a4e;--acc2:#e0453a;--ok:#1f9d63}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;
+  padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+.wrap{max-width:620px;margin:0 auto}
+header{background:var(--ink);color:#fff;border-radius:22px;padding:22px 22px 20px;margin-bottom:16px}
+h1{margin:0;font-size:30px;line-height:1.15}
+header p{margin:6px 0 0;color:#c9cbe6;font-size:16px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.step{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:18px;font-weight:700}
+.step i{font-style:normal;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:15px;flex:none}
+.pick{display:flex;align-items:center;gap:14px;border:2px dashed var(--line);border-radius:14px;padding:12px;cursor:pointer;min-height:72px;position:relative}
+.pick:hover,.pick:focus-within{border-color:var(--ink)}
+.pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.pick .th{width:64px;height:64px;border-radius:10px;background:#eef0f6 center/cover no-repeat;flex:none;display:grid;place-items:center}
+.pick .th svg{width:28px;height:28px}
+.pick b{display:block;font-size:16px}
+.pick small{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.pick.done{border-style:solid;border-color:var(--ok)}
+.shapes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.shape{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 4px;font:inherit;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:44px}
+.shape span{display:block;background:var(--ink);border-radius:3px;opacity:.75}
+.shape[aria-pressed=true]{border-color:var(--ink);background:#eef0f8}
+.opt{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:15px;cursor:pointer}
+.opt input{width:22px;height:22px;accent-color:var(--ink)}
+.stage{background:#14152b;border-radius:14px;display:grid;place-items:center;padding:10px;min-height:200px}
+#cv{max-width:100%;max-height:52vh;border-radius:6px;display:block}
+.empty{color:#9a9dc0;font-size:15px;text-align:center;padding:30px 10px}
+.go{display:block;width:100%;border:0;border-radius:16px;background:var(--acc);color:#fff;font:inherit;font-size:20px;font-weight:700;padding:14px;cursor:pointer;box-shadow:0 5px 0 var(--acc2);min-height:56px}
+.go:disabled{background:#c5c7d6;box-shadow:0 5px 0 #a9abbd;cursor:not-allowed}
+.go:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 var(--acc2)}
+button:focus-visible,.pick:focus-within{outline:3px solid #4d6bff;outline-offset:2px}
+.prog{height:12px;background:#e6e8f0;border-radius:6px;overflow:hidden;margin-top:12px}
+.prog div{height:100%;width:0;background:var(--ink);transition:width .2s}
+.note{color:var(--muted);font-size:14px;margin:8px 0 0}
+#res video{width:100%;border-radius:12px;background:#000;max-height:60vh}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.row a,.row button{flex:1 1 160px;text-align:center;text-decoration:none;border:0;border-radius:14px;font:inherit;font-weight:700;font-size:17px;padding:12px;cursor:pointer;min-height:50px}
+.dl{background:var(--ok);color:#fff}
+.sh{background:var(--ink);color:#fff}
+.err{color:#c0392b;font-weight:600}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>صورة + صوت = فيديو</h1>
+  <p>اختر صورة ومقطع صوتي، ويطلع لك فيديو جاهز للمشاركة. كل شيء يتم في جهازك، وما يُرفع أي ملف لأي مكان.</p>
+</header>
+
+<section class="panel">
+  <h2 class="step"><i>١</i>الصورة</h2>
+  <label class="pick" id="pImg"><input type="file" id="fImg" accept="image/*">
+    <span class="th" id="thImg"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" stroke="#5d6180" stroke-width="2" fill="none"/><circle cx="9" cy="10" r="2" fill="#5d6180"/><path d="M4 18l5-5 4 4 3-3 4 4" stroke="#5d6180" stroke-width="2" fill="none"/></svg></span>
+    <span><b id="nImg">اختر صورة</b><small id="sImg">JPG أو PNG أو HEIC</small></span></label>
+</section>
+
+<section class="panel">
+  <h2 class="step"><i>٢</i>المقطع الصوتي</h2>
+  <label class="pick" id="pAud"><input type="file" id="fAud" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.opus">
+    <span class="th"><svg viewBox="0 0 24 24"><path d="M9 17V5l11-2v12" stroke="#5d6180" stroke-width="2" fill="none"/><circle cx="6" cy="17" r="3" stroke="#5d6180" stroke-width="2" fill="none"/><circle cx="17" cy="15" r="3" stroke="#5d6180" stroke-width="2" fill="none"/></svg></span>
+    <span><b id="nAud">اختر مقطع صوتي</b><small id="sAud">MP3 أو M4A أو WAV</small></span></label>
+  <audio id="aPrev" controls class="hide" style="width:100%;margin-top:10px"></audio>
+</section>
+
+<section class="panel">
+  <h2 class="step"><i>٣</i>شكل الفيديو</h2>
+  <div class="shapes" id="shapes">
+    <button class="shape" data-s="orig" aria-pressed="true"><span style="width:26px;height:20px"></span>مثل الصورة</button>
+    <button class="shape" data-s="sq" aria-pressed="false"><span style="width:22px;height:22px"></span>مربع</button>
+    <button class="shape" data-s="v" aria-pressed="false"><span style="width:14px;height:24px"></span>طولي</button>
+    <button class="shape" data-s="h" aria-pressed="false"><span style="width:28px;height:16px"></span>عرضي</button>
+  </div>
+  <label class="opt"><input type="checkbox" id="zoom" checked> حركة تقريب خفيفة على الصورة</label>
+</section>
+
+<section class="panel">
+  <div class="stage"><canvas id="cv" class="hide"></canvas><div class="empty" id="empty">معاينة الفيديو تظهر هنا بعد اختيار الصورة</div></div>
+</section>
+
+<button class="go" id="go" disabled>اصنع الفيديو</button>
+<div id="work" class="hide"><div class="prog"><div id="bar"></div></div><p class="note" id="wnote"></p></div>
+<p class="note">التسجيل يأخذ نفس مدة المقطع الصوتي. خلّ الصفحة مفتوحة وما تقفل الشاشة لين يخلص.</p>
+
+<section class="panel hide" id="res" style="margin-top:14px">
+  <h2 class="step"><i>✓</i>الفيديو جاهز</h2>
+  <video id="vOut" controls playsinline></video>
+  <div class="row">
+    <button class="sh hide" id="share">حفظ في الصور / مشاركة</button>
+    <a class="dl" id="dl" download>تحميل الفيديو</a>
+  </div>
+  <p class="note" id="meta"></p>
+</section>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),g=cv.getContext('2d');
+let img=null,audioFile=null,audioBuf=null,shape='orig',busy=false,outFile=null,actx=null;
+const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const fmtT=s=>{s=Math.round(s);return ar(Math.floor(s/60))+':'+ar(String(s%60).padStart(2,'0'))};
+
+const SIZES={sq:[1080,1080],v:[720,1280],h:[1280,720]};
+function dims(){
+  if(shape!=='orig')return SIZES[shape];
+  const k=Math.min(1,1280/Math.max(img.width,img.height));
+  return [Math.round(img.width*k/2)*2,Math.round(img.height*k/2)*2];
+}
+let blurC=null;
+function makeBlur(){ // cheap blur: shrink then stretch
+  const t=document.createElement('canvas');t.width=24;t.height=Math.max(1,Math.round(24*img.height/img.width));
+  t.getContext('2d').drawImage(img,0,0,t.width,t.height);blurC=t;
+}
+function draw(p=0){
+  const [W,H]=[cv.width,cv.height];
+  g.fillStyle='#000';g.fillRect(0,0,W,H);
+  if(shape!=='orig'){
+    g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+    const s=Math.max(W/blurC.width,H/blurC.height)*1.1;
+    g.drawImage(blurC,(W-blurC.width*s)/2,(H-blurC.height*s)/2,blurC.width*s,blurC.height*s);
+    g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,0,W,H);
+  }
+  const z=$('zoom').checked?1+0.08*p:1;
+  const fit=Math.min(W/img.width,H/img.height)*z;
+  const w=img.width*fit,h=img.height*fit;
+  g.drawImage(img,(W-w)/2,(H-h)/2,w,h);
+}
+function preview(){
+  if(!img)return;
+  const [W,H]=dims();cv.width=W;cv.height=H;draw(0);
+  cv.classList.remove('hide');$('empty').classList.add('hide');
+}
+function ready(){$('go').disabled=!(img&&audioBuf)||busy}
+
+function setImage(file){
+  const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{img=im;makeBlur();$('thImg').style.backgroundImage=`url("${url}")`;$('thImg').innerHTML='';
+    $('nImg').textContent=file.name||'صورة';$('sImg').textContent=ar(im.width)+' × '+ar(im.height);$('pImg').classList.add('done');preview();ready()};
+  im.onerror=()=>{$('sImg').innerHTML='<span class="err">ما قدرت أفتح هالصورة. جرب صورة JPG أو PNG.</span>'};
+  im.src=url;
+}
+async function setAudio(file){
+  audioFile=file;audioBuf=null;ready();
+  $('nAud').textContent=file.name||'مقطع صوتي';$('sAud').textContent='جاري القراءة…';
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    const ab=await file.arrayBuffer();
+    audioBuf=await new Promise((res,rej)=>{const p=actx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
+    $('sAud').textContent='المدة: '+fmtT(audioBuf.duration);$('pAud').classList.add('done');
+    const a=$('aPrev');a.src=URL.createObjectURL(file);a.classList.remove('hide');
+  }catch(e){$('sAud').innerHTML='<span class="err">ما قدرت أقرأ هالمقطع. جرب ملف MP3 أو M4A.</span>';$('pAud').classList.remove('done')}
+  ready();
+}
+$('fImg').addEventListener('change',e=>{const f=e.target.files[0];if(f)setImage(f)});
+$('fAud').addEventListener('change',e=>{const f=e.target.files[0];if(f){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(err){}setAudio(f)}});
+$('shapes').addEventListener('click',e=>{const b=e.target.closest('.shape');if(!b||busy)return;
+  shape=b.dataset.s;[...$('shapes').children].forEach(x=>x.setAttribute('aria-pressed',x===b));preview()});
+$('zoom').addEventListener('change',preview);
+
+function pickType(){
+  const list=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  if(!window.MediaRecorder)return null;
+  return list.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
+}
+
+async function make(){
+  if(busy||!img||!audioBuf)return;
+  const type=pickType();
+  if(type===null){$('wnote').innerHTML='<span class="err">متصفحك ما يدعم صناعة الفيديو. جرب Safari أو Chrome بآخر تحديث.</span>';$('work').classList.remove('hide');return}
+  busy=true;ready();$('res').classList.add('hide');$('work').classList.remove('hide');$('bar').style.width='0';
+  $('wnote').textContent='جاري التسجيل… خلّ الصفحة مفتوحة';
+  try{
+    await actx.resume();
+    preview();
+    const dur=audioBuf.duration;
+    const vStream=cv.captureStream(30);
+    const dest=actx.createMediaStreamDestination();
+    const src=actx.createBufferSource();src.buffer=audioBuf;src.connect(dest);
+    const stream=new MediaStream([...vStream.getVideoTracks(),...dest.stream.getAudioTracks()]);
+    const opts={videoBitsPerSecond:2500000,audioBitsPerSecond:128000};if(type)opts.mimeType=type;
+    const rec=new MediaRecorder(stream,opts),chunks=[];
+    rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+    const done=new Promise(r=>rec.onstop=r);
+    const t0=actx.currentTime+0.15;
+    rec.start(1000);
+    src.start(t0);
+    const iv=setInterval(()=>{
+      const el=Math.max(0,actx.currentTime-t0),p=Math.min(1,el/dur);
+      draw(p);$('bar').style.width=(p*100)+'%';
+      $('wnote').textContent=`جاري التسجيل… ${fmtT(el)} من ${fmtT(dur)} — خلّ الصفحة مفتوحة`;
+    },33);
+    await new Promise(r=>src.onended=r);
+    await new Promise(r=>setTimeout(r,250));
+    clearInterval(iv);rec.stop();await done;
+    vStream.getTracks().forEach(t=>t.stop());
+    const mt=(rec.mimeType||type||'video/webm').split(';')[0];
+    const ext=mt.includes('mp4')?'mp4':'webm';
+    const blob=new Blob(chunks,{type:mt});
+    const base=(audioFile.name||'video').replace(/\.[^.]+$/,'')||'video';
+    outFile=new File([blob],base+'.'+ext,{type:mt});
+    const url=URL.createObjectURL(blob);
+    $('vOut').src=url;$('dl').href=url;$('dl').download=outFile.name;
+    $('meta').textContent=`${outFile.name} — ${ar((blob.size/1048576).toFixed(1))} ميجا — ${ext.toUpperCase()}`+(ext==='webm'?' (لو ما اشتغل في واتساب، افتح الصفحة من Safari على الآيفون عشان يطلع MP4)':'');
+    $('share').classList.toggle('hide',!(navigator.canShare&&navigator.canShare({files:[outFile]})));
+    $('res').classList.remove('hide');$('wnote').textContent='تم!';$('bar').style.width='100%';
+    $('res').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){
+    $('wnote').innerHTML='<span class="err">صار خطأ أثناء التسجيل. جرب مرة ثانية، أو جرب متصفح ثاني.</span>';console.error(e);
+  }
+  busy=false;ready();
+}
+$('go').addEventListener('click',()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}make()});
+$('share').addEventListener('click',async()=>{try{await navigator.share({files:[outFile],title:outFile.name})}catch(e){}});
+}
+</script>
+</body>
+</html>
