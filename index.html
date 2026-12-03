@@ -190,6 +190,7 @@ async function make(){
   if(type===null){$('wnote').innerHTML='<span class="err">متصفحك ما يدعم صناعة الفيديو. جرب Safari أو Chrome بآخر تحديث.</span>';$('work').classList.remove('hide');return}
   busy=true;ready();$('res').classList.add('hide');$('work').classList.remove('hide');$('bar').style.width='0';
   $('wnote').textContent='جاري التسجيل… خلّ الصفحة مفتوحة';
+  let lock=null;try{if(navigator.wakeLock)lock=await navigator.wakeLock.request('screen')}catch(e){}
   try{
     await actx.resume();
     preview();
@@ -228,6 +229,7 @@ async function make(){
   }catch(e){
     $('wnote').innerHTML='<span class="err">صار خطأ أثناء التسجيل. جرب مرة ثانية، أو جرب متصفح ثاني.</span>';console.error(e);
   }
+  try{if(lock)await lock.release()}catch(e){}
   busy=false;ready();
 }
 $('go').addEventListener('click',()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}make()});
